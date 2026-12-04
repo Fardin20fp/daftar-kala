@@ -17,15 +17,26 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.pages.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
 
-      # اگر Pages برای این مخزن روشن نباشد، همین مرحله روشنش می‌کند.
-      - uses: actions/configure-pages@v5
+      # اگر Pages روشن باشد خوانده می‌شود؛ اگر نباشد شکست را نادیده می‌گیریم
+      # و فقط یک پیام راهنما می‌گذاریم (روشن کردن Pages از داخل اکشن‌ها مجاز نیست).
+      - id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
         with:
           enablement: true
 
+      - name: GitHub Pages روشن نیست
+        if: steps.pages.outcome != 'success'
+        run: |
+          echo "::notice title=GitHub Pages::برای انتشار، در مخزن Settings ← Pages ← Build and deployment ← Source را روی «GitHub Actions» بگذارید و این ورک‌فلو را دوباره اجرا کنید."
+
       - name: Prepare files
+        if: steps.pages.outcome == 'success'
         run: |
           mkdir -p _site
           rsync -a \
@@ -37,11 +48,13 @@ jobs:
           find _site -maxdepth 2 -type f | sort | head -40
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outcome == 'success'
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.ready == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
