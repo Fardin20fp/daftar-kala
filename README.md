@@ -39,28 +39,21 @@
 
 کتابخانه‌ها از CDN می‌آیند، پس بدون اینترنت ساختن PDF ممکن نیست؛ چاپ و HTML همیشه کار می‌کند.
 
-## آنلاین کردن روی GitHub Pages
-
-ورک‌فلو `.github/workflows/pages.yml` آماده است: با هر push روی `main` سایت روی
-`https://fardin20fp.github.io/sorathesab/` منتشر می‌شود (بار اول خودش Pages را روشن می‌کند).
-
-نکته‌های مهم:
-
-- GitHub Pages فقط فایل ایستا سرو می‌کند، پس **همگام‌سازی بین دو گوشی روی آن کار نمی‌کند**؛ داده‌ها روی هر گوشی می‌مانند و برای انتقال از پشتیبان استفاده کنید. برای دفتر مشترک، همان Cloudflare Worker پایین لازم است.
-- Pages برای مخزن **خصوصی** اشتراک پولی GitHub می‌خواهد. اگر حساب شما رایگان است، مخزن باید عمومی شود؛ و در آن صورت شماره کارت و شبای پیش‌فرض داخل `src/model.js` و نمونه‌های `src/seed.js` برای همه قابل دیدن است. قبل از عمومی کردن بگویید تا آن‌ها را خالی کنم.
-
 ## آنلاین کردن روی Cloudflare Pages
 
 مخزن آماده است: `github.com/Fardin20fp/sorathesab`
 
-### راه سریع (بدون هیچ توکنی)
+فایل `wrangler.toml` در ریشه گذاشته شده، پس کلادفلر پوشهٔ خروجی را خودش می‌خواند و
+**لازم نیست در داشبورد تنظیم Build را عوض کنید**. فقط:
 
-1. `dash.cloudflare.com` ← **Workers & Pages** ← **Create** ← **Pages** ← **Connect to Git**.
-2. مخزن `sorathesab` را انتخاب کنید.
-3. Framework preset: **None** — Build command: خالی — Build output directory: `/`.
-4. **Save and Deploy**.
+1. `dash.cloudflare.com` ← **Workers & Pages** ← پروژهٔ `sorathesab` ← **Deployments**
+2. اگر آخرین انتشار قدیمی است: **Retry deployment** (یا یک push تازه، که خودکار می‌سازد).
 
-از این به بعد هر push روی `main` خودکار منتشر می‌شود و آدرس سایت `https://sorathesab.pages.dev` است. فایل `_worker.js` هم کنار سایت اجرا می‌شود، پس همان دامنه هم فایل‌ها را سرو می‌کند هم سرور همگام‌سازی است.
+آدرس سایت `https://sorathesab.pages.dev` است. فایل `_worker.js` کنار سایت اجرا می‌شود،
+پس همان دامنه هم فایل‌ها را سرو می‌کند هم سرور همگام‌سازی است.
+
+اگر نام پروژهٔ Pages شما چیزی جز `sorathesab` است، خط اول `wrangler.toml` را به همان نام
+تغییر می‌دهم؛ بگویید تا انجام دهم.
 
 برای فعال شدن همگام‌سازی در همین پروژه: **Settings ← Functions ← D1 database bindings** (Variable name: `DB`)، **Settings ← Variables and Secrets** (`SHARED_KEY`)، و اجرای `schema.sql` در D1 Console. تا آن موقع سایت کامل کار می‌کند و فقط داده‌ها روی همان گوشی می‌مانند.
 
