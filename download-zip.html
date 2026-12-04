@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F6E62" />
+    <title>ساخت فایل ZIP — صورت‌حساب</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #f4f2ed;
+        --surface: #fff;
+        --ink: #101a19;
+        --muted: #6d7a76;
+        --line: #e6e2d8;
+        --brand: #0f6e62;
+        --brand-2: #14a190;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+        background: radial-gradient(120% 60% at 100% 0%, #eceee9, transparent 60%), var(--bg);
+        color: var(--ink);
+        font-family: "Vazirmatn", Tahoma, system-ui, sans-serif;
+        line-height: 1.7;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        background: var(--surface);
+        box-shadow: 0 18px 40px -26px rgba(15, 26, 25, 0.5);
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 58px;
+        height: 58px;
+        margin-bottom: 14px;
+        border-radius: 18px;
+        background: linear-gradient(150deg, var(--brand-2), var(--brand));
+        color: #fff;
+        font-weight: 700;
+        font-size: 24px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+      p {
+        margin: 0 0 14px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 52px;
+        margin-top: 10px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 16px;
+        background: linear-gradient(150deg, var(--brand-2), var(--brand));
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn.secondary {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+      }
+      .btn[hidden] {
+        display: none;
+      }
+      .btn:disabled {
+        opacity: 0.55;
+      }
+      #status {
+        min-height: 22px;
+        margin: 12px 0 0;
+        font-size: 12.5px;
+        color: var(--muted);
+        white-space: pre-wrap;
+      }
+      #status.bad {
+        color: #b42318;
+      }
+      .files {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12px;
+        color: var(--muted);
+        direction: ltr;
+        text-align: left;
+      }
+      .files li {
+        padding: 2px 0;
+        border-bottom: 1px dashed var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="mark">ص</div>
+      <h1>ساخت فایل ZIP</h1>
+      <p>همهٔ فایل‌های برنامه در یک فایل <code>sorathesab.zip</code> بسته‌بندی می‌شود؛ آمادهٔ آپلود در Cloudflare Pages.</p>
+
+      <button id="build" class="btn" type="button">ساخت فایل ZIP</button>
+      <a id="save" class="btn" hidden>ذخیره در فایل‌های آیفون</a>
+      <button id="share" class="btn secondary" type="button" hidden>اشتراک‌گذاری فایل</button>
+
+      <p id="status"></p>
+      <ul id="list" class="files"></ul>
+    </main>
+
+    <script type="module">
+      const FILES = [
+        "index.html",
+        "README.md",
+        "manifest.webmanifest",
+        "favicon.png",
+        "apple-touch-icon.png",
+        "icon.svg",
+        "_worker.js",
+        "schema.sql",
+        "sw.js",
+        "assets/theme.css",
+        "src/app.js",
+        "src/model.js",
+        "src/pdf.js",
+        "src/seed.js",
+        "src/sheet.js",
+        "src/store.js",
+        "src/sync.js",
+        "src/ui.js",
+        "src/views/invoices.js",
+        "src/views/editor.js",
+        "src/views/goods.js",
+        "src/views/manage.js",
+      ];
+
+      const statusEl = document.getElementById("status");
+      const listEl = document.getElementById("list");
+      const buildBtn = document.getElementById("build");
+      const saveLink = document.getElementById("save");
+      const shareBtn = document.getElementById("share");
+
+      const say = (text, bad) => {
+        statusEl.textContent = text;
+        statusEl.className = bad ? "bad" : "";
+      };
+
+      /* ---------- CRC32 ---------- */
+      const TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+
+      const crc32 = (bytes) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) c = TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+
+      /* ---------- ZIP (uncompressed / store) ---------- */
+      const DOS_TIME = 0;
+      const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
+
+      function buildZip(entries) {
+        const enc = new TextEncoder();
+        const chunks = [];
+        const central = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const name = enc.encode(entry.path);
+          const data = entry.bytes;
+          const crc = crc32(data);
+
+          const local = new Uint8Array(30 + name.length);
+          const lv = new DataView(local.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, DOS_TIME, true);
+          lv.setUint16(12, DOS_DATE, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, name.length, true);
+          lv.setUint16(28, 0, true);
+          local.set(name, 30);
+
+          chunks.push(local, data);
+
+          const dir = new Uint8Array(46 + name.length);
+          const dv = new DataView(dir.buffer);
+          dv.setUint32(0, 0x02014b50, true);
+          dv.setUint16(4, 20, true);
+          dv.setUint16(6, 20, true);
+          dv.setUint16(8, 0x0800, true);
+          dv.setUint16(10, 0, true);
+          dv.setUint16(12, DOS_TIME, true);
+          dv.setUint16(14, DOS_DATE, true);
+          dv.setUint32(16, crc, true);
+          dv.setUint32(20, data.length, true);
+          dv.setUint32(24, data.length, true);
+          dv.setUint16(28, name.length, true);
+          dv.setUint16(30, 0, true);
+          dv.setUint16(32, 0, true);
+          dv.setUint16(34, 0, true);
+          dv.setUint16(36, 0, true);
+          dv.setUint32(38, 0, true);
+          dv.setUint32(42, offset, true);
+          dir.set(name, 46);
+          central.push(dir);
+
+          offset += local.length + data.length;
+        }
+
+        let cdSize = 0;
+        for (const d of central) cdSize += d.length;
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...chunks, ...central, eocd], { type: "application/zip" });
+      }
+
+      /* ---------- UI ---------- */
+      let zipFile = null;
+      let zipUrl = "";
+
+      buildBtn.addEventListener("click", async () => {
+        buildBtn.disabled = true;
+        saveLink.hidden = true;
+        shareBtn.hidden = true;
+        listEl.innerHTML = "";
+        say("در حال خواندن فایل‌ها…");
+
+        const entries = [];
+        const missing = [];
+        try {
+          for (let i = 0; i < FILES.length; i++) {
+            const path = FILES[i];
+            say("خواندن " + (i + 1) + " از " + FILES.length + " — " + path);
+            const url = new URL(path, location.href).href + "?zip=" + Date.now();
+            const res = await fetch(url, { cache: "no-store" });
+            if (!res.ok) {
+              missing.push(path + " (" + res.status + ")");
+              continue;
+            }
+            entries.push({ path, bytes: new Uint8Array(await res.arrayBuffer()) });
+          }
+
+          if (!entries.length) throw new Error("هیچ فایلی خوانده نشد.");
+
+          const blob = buildZip(entries);
+          if (zipUrl) URL.revokeObjectURL(zipUrl);
+          zipUrl = URL.createObjectURL(blob);
+          zipFile = new File([blob], "sorathesab.zip", { type: "application/zip" });
+
+          saveLink.href = zipUrl;
+          saveLink.download = "sorathesab.zip";
+          saveLink.hidden = false;
+          shareBtn.hidden = false;
+
+          const kb = Math.round(blob.size / 1024);
+          say(
+            entries.length + " فایل بسته‌بندی شد — " + kb + " کیلوبایت" +
+              (missing.length ? "\nنخوانده: " + missing.join(" ، ") : "") +
+              "\nاگر دکمهٔ «ذخیره» کاری نکرد، «اشتراک‌گذاری فایل» را بزنید و «Save to Files» را انتخاب کنید.",
+            missing.length > 0,
+          );
+
+          listEl.innerHTML = entries
+            .map((e) => "<li>" + e.path + " — " + (e.bytes.length / 1024).toFixed(1) + " KB</li>")
+            .join("");
+        } catch (err) {
+          say("ساخت فایل انجام نشد: " + (err && err.message ? err.message : err), true);
+        } finally {
+          buildBtn.disabled = false;
+          buildBtn.textContent = "ساخت دوبارهٔ فایل ZIP";
+        }
+      });
+
+      shareBtn.addEventListener("click", async () => {
+        if (!zipFile) return;
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [zipFile] })) {
+          try {
+            await navigator.share({ files: [zipFile], title: "sorathesab.zip" });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        if (zipUrl) window.open(zipUrl, "_blank");
+      });
+    </script>
+  </body>
+</html>

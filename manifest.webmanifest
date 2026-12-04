@@ -1,0 +1,16 @@
+{
+  "name": "صورت‌حساب — دفتر کالا",
+  "short_name": "صورت‌حساب",
+  "description": "دفتر ورود کالا و صدور صورت‌حساب گمرکی",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f3ee",
+  "theme_color": "#0F6E62",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
