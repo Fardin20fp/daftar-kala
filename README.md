@@ -39,6 +39,31 @@
 
 کتابخانه‌ها از CDN می‌آیند، پس بدون اینترنت ساختن PDF ممکن نیست؛ چاپ و HTML همیشه کار می‌کند.
 
+## آنلاین کردن روی Cloudflare Pages
+
+مخزن آماده است: `github.com/Fardin20fp/sorathesab`
+
+### راه سریع (بدون هیچ توکنی)
+
+1. `dash.cloudflare.com` ← **Workers & Pages** ← **Create** ← **Pages** ← **Connect to Git**.
+2. مخزن `sorathesab` را انتخاب کنید.
+3. Framework preset: **None** — Build command: خالی — Build output directory: `/`.
+4. **Save and Deploy**.
+
+از این به بعد هر push روی `main` خودکار منتشر می‌شود و آدرس سایت `https://sorathesab.pages.dev` است. فایل `_worker.js` هم کنار سایت اجرا می‌شود، پس همان دامنه هم فایل‌ها را سرو می‌کند هم سرور همگام‌سازی است.
+
+برای فعال شدن همگام‌سازی در همین پروژه: **Settings ← Functions ← D1 database bindings** (Variable name: `DB`)، **Settings ← Variables and Secrets** (`SHARED_KEY`)، و اجرای `schema.sql` در D1 Console. تا آن موقع سایت کامل کار می‌کند و فقط داده‌ها روی همان گوشی می‌مانند.
+
+### اگر می‌خواهید انتشار از GitHub Actions انجام شود
+
+1. در Cloudflare: My Profile ← **API Tokens** ← Create Token ← Custom token با دسترسی **Cloudflare Pages: Edit** (و اگر D1 هم می‌خواهید: **D1: Edit**).
+2. در GitHub: Settings ← Secrets and variables ← Actions ← دو Secret:
+   - `CLOUDFLARE_API_TOKEN` = همان توکن
+   - `CLOUDFLARE_ACCOUNT_ID` = از داشبورد، کنار نام حساب
+3. تب Actions ← **Deploy to Cloudflare Pages** ← Run workflow.
+
+توکن فقط داخل GitHub Secrets می‌ماند و هیچ‌جا در کد نوشته نمی‌شود.
+
 ## همگام‌سازی بین دو گوشی (Cloudflare + D1)
 
 دادهٔ هر گوشی در `localStorage` می‌ماند. برای این‌که شما و همکارتان یک دفتر مشترک ببینید، یک سرور کوچک لازم است. همهٔ کارها از مرورگر گوشی انجام می‌شود، بدون نصب چیزی:
