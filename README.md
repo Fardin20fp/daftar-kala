@@ -39,23 +39,31 @@
 
 کتابخانه‌ها از CDN می‌آیند، پس بدون اینترنت ساختن PDF ممکن نیست؛ چاپ و HTML همیشه کار می‌کند.
 
-## آنلاین کردن روی Cloudflare Pages
+## آنلاین کردن روی Cloudflare
 
 مخزن آماده است: `github.com/Fardin20fp/sorathesab`
 
-فایل `wrangler.toml` در ریشه گذاشته شده، پس کلادفلر پوشهٔ خروجی را خودش می‌خواند و
-**لازم نیست در داشبورد تنظیم Build را عوض کنید**. فقط:
+این مخزن به یک **Worker** در کلادفلر (نام `sorathesab`) وصل شده و فایل `wrangler.toml`
+تنظیم کامل انتشار است: `_worker.js` هم سرور همگام‌سازی (`/api/doc`) است و فایل‌های
+سایت از `[assets]` سرو می‌شوند. هر push روی `main` خودکار منتشر می‌شود — توکن و
+تنظیم دستی لازم نیست.
 
-1. `dash.cloudflare.com` ← **Workers & Pages** ← پروژهٔ `sorathesab` ← **Deployments**
-2. اگر آخرین انتشار قدیمی است: **Retry deployment** (یا یک push تازه، که خودکار می‌سازد).
+آدرس سایت به شکل `https://sorathesab.<ACCOUNT>.workers.dev` است (در داشبورد، Workers & Pages ← `sorathesab`).
 
-آدرس سایت `https://sorathesab.pages.dev` است. فایل `_worker.js` کنار سایت اجرا می‌شود،
-پس همان دامنه هم فایل‌ها را سرو می‌کند هم سرور همگام‌سازی است.
+برای فعال شدن همگام‌سازی در همین Worker:
+1. **Workers & Pages ← D1 ← Create** ← نام `sorathesab`
+2. در Worker: **Settings ← Bindings ← Add ← D1 database** ← Variable name: `DB`
+3. **Settings ← Variables and Secrets** ← `SHARED_KEY` با یک عبارت طولانی و محرمانه (Encrypt)
+4. در D1 ← Console، متن `schema.sql` را یک بار اجرا کنید.
 
-اگر نام پروژهٔ Pages شما چیزی جز `sorathesab` است، خط اول `wrangler.toml` را به همان نام
-تغییر می‌دهم؛ بگویید تا انجام دهم.
+تا آن موقع سایت کامل کار می‌کند و فقط داده‌ها روی همان گوشی می‌مانند.
 
-برای فعال شدن همگام‌سازی در همین پروژه: **Settings ← Functions ← D1 database bindings** (Variable name: `DB`)، **Settings ← Variables and Secrets** (`SHARED_KEY`)، و اجرای `schema.sql` در D1 Console. تا آن موقع سایت کامل کار می‌کند و فقط داده‌ها روی همان گوشی می‌مانند.
+### جایگزین: Cloudflare Pages
+
+اگر پروژه را به‌جای Worker با **Pages** (Connect to Git) منتشر کنید، همین مخزن
+بدون تغییر کار می‌کند: `_worker.js` به‌عنوان Function شناخته می‌شود و هم سایت و هم
+API را سرو می‌کند. بعد `DB` و `SHARED_KEY` را مثل بالا در Settings پروژه بگذارید
+و `schema.sql` را اجرا کنید (در این حالت «آدرس سرور» را خالی بگذارید).
 
 ### اگر می‌خواهید انتشار از GitHub Actions انجام شود
 

@@ -1,6 +1,10 @@
-# Cloudflare Pages liest den Projektnamen aus dem Dashboard.
-# Diese Datei ist nur für Cloudflare-Pages-Builds. Der Telegram-Bot hat seine eigene
-# Konfiguration in wrangler.bot.toml.
+# انتشار خودکار روی Cloudflare Workers (Workers Builds روی هر push به main)
+# _worker.js هم API همگام‌سازی (/api/doc) است و فایل‌های سایت از [assets] سرو می‌شوند.
 name = "sorathesab"
+main = "_worker.js"
 compatibility_date = "2025-01-01"
-pages_build_output_dir = "."
+
+[assets]
+directory = "."
+binding = "ASSETS"
+not_found_handling = "single-page-application"
