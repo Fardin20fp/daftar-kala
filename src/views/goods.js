@@ -5,6 +5,7 @@ import {
   daysAgo,
   esc,
   isJDate,
+  jAddDays,
   jToday,
   norm,
   normDate,
@@ -246,13 +247,16 @@ function openEntrySheet(entry) {
       <div class="field"><span>صاحب کالا</span>
         <input class="input" id="g-owner" list="g-owners" value="${esc(base.owner)}" />
         <datalist id="g-owners">${owners.map((v) => `<option value="${esc(v)}"></option>`).join("")}</datalist></div>
-      <div class="grid2">
-        <div class="field"><span>تعداد کامیون</span>
-          <input class="input" id="g-trucks" dir="ltr" inputmode="numeric" value="${esc(toFa(base.trucks))}" /></div>
-        <div class="field"><span>تاریخ ورود</span>
-          <input class="input" id="g-date" dir="ltr" inputmode="numeric" value="${esc(toFa(base.date))}" /></div>
+      <div class="field"><span>تاریخ ورود</span>
+        <input class="input" id="g-date" dir="ltr" inputmode="numeric" value="${esc(toFa(base.date))}" />
+        <div class="chips" id="g-dates">
+          <button type="button" class="chip" data-day="0">امروز</button>
+          <button type="button" class="chip" data-day="-1">دیروز</button>
+          <button type="button" class="chip" data-day="1">فردا</button>
+        </div>
       </div>
-      <button class="btn btn-sm btn-block" id="g-today">${icon("calendar")} تاریخ امروز</button>
+      <div class="field"><span>تعداد کامیون</span>
+        <input class="input" id="g-trucks" dir="ltr" inputmode="numeric" value="${esc(toFa(base.trucks))}" /></div>
       <div class="field"><span>توضیحات</span>
         <input class="input" id="g-note" value="${esc(base.note)}" /></div>
     </div>`,
@@ -260,8 +264,10 @@ function openEntrySheet(entry) {
       isNew ? "ثبت ورود" : "ذخیره تغییرات"
     }</button>`,
     onMount: ({ body, footer, close }) => {
-      body.querySelector("#g-today").addEventListener("click", () => {
-        body.querySelector("#g-date").value = toFa(jToday());
+      body.querySelector("#g-dates").addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-day]");
+        if (!chip) return;
+        body.querySelector("#g-date").value = toFa(jAddDays(jToday(), Number(chip.dataset.day)));
       });
       footer.querySelector("#g-save").addEventListener("click", () => {
         const val = (id) => body.querySelector(id).value.trim();
@@ -299,6 +305,11 @@ function openEntrySheet(entry) {
     },
   });
   return api;
+}
+
+/** باز کردن فرم ثبت ورود از بیرون این صفحه (میان‌بر خانه). */
+export function openNewEntry() {
+  openEntrySheet(blankGoods());
 }
 
 function pickFile(accept) {
@@ -401,10 +412,20 @@ const ACTIONS = {
       return;
     }
     ACTIONS._arm = null;
-    store.deleteGoods(id);
+    const removed = store.deleteGoods(id);
     picked.delete(id);
     paint();
-    toast("حذف شد.");
+    if (removed && removed.id) {
+      toast("ورود حذف شد.", "", {
+        label: "بازگردانی",
+        fn: () => {
+          store.restoreGoodsEntry(removed);
+          paint();
+        },
+      });
+    } else {
+      toast("حذف شد.");
+    }
   },
   range: (el) => {
     local.range = el.dataset.value || "";

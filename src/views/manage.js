@@ -8,6 +8,22 @@ function syncKeyValue() {
   return sync.getKey();
 }
 
+const ACCENT_HEX = {
+  teal: "#0f6e62",
+  blue: "#1d4ed8",
+  violet: "#6d28d9",
+  amber: "#b45309",
+  navy: "#123a5f",
+};
+
+const ACCENT_FA = {
+  teal: "سبز",
+  blue: "آبی",
+  violet: "بنفش",
+  amber: "نارنجی",
+  navy: "سرمه‌ای",
+};
+
 /* ======================= شرکت‌ها ======================= */
 
 let armDelete = null;
@@ -69,7 +85,7 @@ function companiesHtml() {
               const mine = invoices.filter((i) => i.clientId === c.id);
               const pend = mine.reduce((s, i) => s + (i.status === "sent" ? totals(i).total : 0), 0);
               return `<article class="card card-pad stack-sm">
-                <div style="display:flex;align-items:center;gap:10px">
+                <button type="button" class="co-head" data-act="openCompany" data-id="${esc(c.id)}">
                   <div class="avatar">${esc(String(c.name).slice(0, 1))}</div>
                   <div style="flex:1;min-width:0">
                     <p style="margin:0;font-size:14.5px;font-weight:700">${esc(c.name)}</p>
@@ -77,7 +93,8 @@ function companiesHtml() {
                       ${toFa(mine.length)} صورت‌حساب${c.phone ? " · " + toFa(c.phone) : ""}
                     </p>
                   </div>
-                </div>
+                  <span class="chev">${icon("chevron-left")}</span>
+                </button>
                 <p class="tiny" style="margin:0">
                   در انتظار پرداخت: <b class="tnum">${money(pend, settings.sep)}</b> ${esc(settings.unit)}
                 </p>
@@ -232,6 +249,20 @@ function settingsHtml() {
       </div>
       <div class="field"><span>متن پیش‌فرض بالای جدول</span>
         <input class="input" data-s="subjectDefault" value="${esc(s.subjectDefault)}" /></div>
+      <div class="grid2">
+        <div class="field"><span>مهلت پیش‌فرض پرداخت (روز)</span>
+          <input class="input" dir="ltr" inputmode="numeric" data-s="dueDays" value="${esc(toFa(s.dueDays || 0))}" /></div>
+        <div class="field"><span>رنگ برنامه</span>
+          <div class="swatches">
+            ${Object.entries(ACCENT_HEX)
+              .map(
+                ([k, v]) =>
+                  `<button type="button" class="swatch${store.state.accent === k ? " is-on" : ""}" data-act="accent" data-value="${k}" style="--sw:${v}" aria-label="${ACCENT_FA[k]}"></button>`,
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
       <div class="field"><span>شرح‌های آماده (هر خط یک مورد)</span>
         <textarea class="textarea" rows="4" data-s="presets">${esc(s.presets)}</textarea></div>
     </div>
@@ -327,6 +358,7 @@ function readS() {
 function saveSettingsFromForm() {
   const s = readS();
   s.lhMm = Math.min(80, num(s.lhMm));
+  s.dueDays = Math.min(365, Math.max(0, num(s.dueDays) || 0));
   s.accounts = s.accounts
     .map((a) => ({
       ...a,
@@ -372,6 +404,10 @@ function pickFile(accept) {
 
 const ACTIONS = {
   newCompany: () => store.openCompanyForm(),
+  openCompany: (_el, id) => store.openCompanyDetail(id),
+  accent: (el) => {
+    store.setAccent(el.dataset.value);
+  },
   editCompany: (_el, id) => {
     const c = store.state.companies.find((x) => x.id === id);
     if (c) store.openCompanyForm(c);

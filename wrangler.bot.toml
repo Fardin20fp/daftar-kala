@@ -1,0 +1,9 @@
+name = "sorathesab-bot"
+main = "telegram-bot.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# آدرس مینی‌اپ روی Cloudflare Pages؛ اگر دامنه عوض شد، همین خط را عوض کنید
+# (یا در GitHub یک Secret به نام MINIAPP_URL بگذارید تا ورک‌فلو آن را بنشاند).
+[vars]
+MINIAPP_URL = "https://sorathesab.pages.dev"

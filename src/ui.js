@@ -32,6 +32,22 @@ const PATHS = {
   arrowLeft: '<path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/>',
   layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   spark: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',
+  home: '<path d="M3.5 10.5 12 3.2l8.5 7.3"/><path d="M5.5 9.4V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.4"/><path d="M9.6 21v-6.2h4.8V21"/>',
+  chart: '<path d="M3 20.2h18"/><path d="M6 20v-6M11 20V6.5M16 20v-9.5M21 20V3.6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7.2V12l3.2 2"/>',
+  "check-circle": '<circle cx="12" cy="12" r="9"/><path d="M8.4 12.4l2.6 2.5 4.6-5.1"/>',
+  phone: '<path d="M6.3 3.6h3.1l1.5 4-2 1.4a11.4 11.4 0 0 0 5.6 5.6l1.4-2 4 1.5v3.1a2.1 2.1 0 0 1-2.3 2.1A16.6 16.6 0 0 1 4.2 5.9a2.1 2.1 0 0 1 2.1-2.3Z"/>',
+  "arrow-up-right": '<path d="M7 17 17 7"/><path d="M9.4 7H17v7.6"/>',
+  grid: '<rect x="3.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="3.2" y="13.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="13.2" width="7.6" height="7.6" rx="2.2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11.2V17"/><path d="M12 7.6v.1"/>',
+  book: '<path d="M4.2 5.6A2.6 2.6 0 0 1 6.8 3H20v18H6.8a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M8 3v18"/>',
+  percent: '<path d="M19 5 5 19"/><circle cx="7.4" cy="7.4" r="2.4"/><circle cx="16.6" cy="16.6" r="2.4"/>',
+  sort: '<path d="M7 4.4v15.2"/><path d="M7 19.6 4 16.6M7 19.6l3-3"/><path d="M14 6.4h7M14 11.4h5M14 16.4h3.2"/>',
+  tag: '<path d="M3.4 11.6V3.6h8L21 13.2 13.2 21z"/><circle cx="7.6" cy="7.6" r="1.5"/>',
+  "chevron-down": '<path d="M5 9l7 7 7-7"/>',
+  refresh: '<path d="M20.2 12a8.2 8.2 0 1 1-2.6-6"/><path d="M20.4 3.6v5.2h-5.2"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  users: '<circle cx="9" cy="8.2" r="3.4"/><path d="M3 20.2c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6"/><path d="M16.4 5.2a3 3 0 0 1 0 5.9M17.6 14.9c2.2.6 3.6 2.4 3.6 5.3"/>',
 };
 
 export function icon(name, extra = "") {
@@ -45,14 +61,28 @@ export function icon(name, extra = "") {
 
 let toastTimer = 0;
 
-export function toast(message, kind = "") {
+/** پیام کوتاه؛ با action می‌توان دکمه‌ای مثل «بازگردانی» کنارش گذاشت. */
+export function toast(message, kind = "", action = null) {
   const root = document.getElementById("toast-root");
   if (!root) return;
-  root.innerHTML = `<div class="toast${kind === "bad" ? " toast--bad" : ""}">${message}</div>`;
+  root.innerHTML = `<div class="toast${kind === "bad" ? " toast--bad" : ""}">${message}${
+    action ? `<button type="button" class="toast-act">${action.label}</button>` : ""
+  }</div>`;
+  const btn = root.querySelector(".toast-act");
+  if (btn && action) {
+    btn.addEventListener("click", () => {
+      window.clearTimeout(toastTimer);
+      root.innerHTML = "";
+      action.fn();
+    });
+  }
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
-    root.innerHTML = "";
-  }, 2800);
+  toastTimer = window.setTimeout(
+    () => {
+      root.innerHTML = "";
+    },
+    action ? 6500 : 2800,
+  );
 }
 
 /* ---------------- sheet ---------------- */

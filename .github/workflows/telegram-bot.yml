@@ -1,0 +1,70 @@
+name: Deploy Telegram bot
+
+# فقط دستی اجرا می‌شود: اول Secretها را بگذارید، بعد از تب Actions دکمهٔ Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Deploy worker and set webhook
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SHARED_KEY: ${{ secrets.SHARED_KEY }}
+          BOT_SECRET: ${{ secrets.BOT_SECRET }}
+          MINIAPP_URL: ${{ secrets.MINIAPP_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ] || [ -z "${BOT_TOKEN:-}" ]; then
+            echo "::error::سه Secret لازم است: CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و TELEGRAM_BOT_TOKEN"
+            exit 1
+          fi
+
+          npx --yes wrangler@3 deploy -c wrangler.bot.toml 2>&1 | tee deploy.log
+          echo "${BOT_TOKEN}" | npx --yes wrangler@3 secret put BOT_TOKEN -c wrangler.bot.toml
+          if [ -n "${SHARED_KEY:-}" ]; then
+            echo "${SHARED_KEY}" | npx --yes wrangler@3 secret put SHARED_KEY -c wrangler.bot.toml
+          fi
+          if [ -n "${BOT_SECRET:-}" ]; then
+            echo "${BOT_SECRET}" | npx --yes wrangler@3 secret put SECRET -c wrangler.bot.toml
+          fi
+          if [ -n "${MINIAPP_URL:-}" ]; then
+            echo "${MINIAPP_URL}" | npx --yes wrangler@3 secret put MINIAPP_URL -c wrangler.bot.toml
+          fi
+
+          URL=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | head -n1)
+          if [ -z "$URL" ]; then
+            echo "::error::آدرس Worker در خروجی پیدا نشد"
+            exit 1
+          fi
+          HOOK="${URL}/"
+          if [ -n "${BOT_SECRET:-}" ]; then HOOK="${URL}/?s=${BOT_SECRET}"; fi
+          echo "Webhook: $HOOK"
+          curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/setWebhook?url=${HOOK}" | tee hook.json
+          grep -q '"ok":true' hook.json
+
+          # منوی دستورهای ربات (دکمهٔ / پایین چت) + تأیید نام ربات، بدون چاپ توکن
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"commands":[{"command":"start","description":"باز کردن صورت‌حساب"},{"command":"link","description":"لینک برنامه"},{"command":"key","description":"کلید همگام‌سازی"},{"command":"id","description":"شناسهٔ این چت"},{"command":"help","description":"راهنما"}]}' \
+            "https://api.telegram.org/bot${BOT_TOKEN}/setMyCommands" | tee commands.json
+          grep -q '"ok":true' commands.json
+          curl -fsS "https://api.telegram.org/bot${BOT_TOKEN}/getMe" | tee me.json
+          grep -q '"ok":true' me.json
+          curl -fsS "${URL}/" | tee health.json
+          grep -q '"ok":true' health.json
+
+      - name: Summary
+        run: |
+          echo "### ربات تلگرام منتشر شد" >> "$GITHUB_STEP_SUMMARY"
+          echo "در تلگرام به ربات خود /start بدهید." >> "$GITHUB_STEP_SUMMARY"

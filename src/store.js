@@ -16,15 +16,20 @@ import { toast } from "./ui.js";
 const LS = "sorathesab-v1";
 const GK = "customs_entries_v1";
 const THEME_KEY = "invoice_theme";
+const ACCENT_KEY = "invoice_accent";
 const IMPORT_FLAG = "customs_initial_import_v5";
 
 const SAVE_FAIL = "ذخیره انجام نشد. حافظهٔ مرورگر پر است یا بسته شده.";
 
+export const ACCENTS = ["teal", "blue", "violet", "amber", "navy"];
+
 export const state = {
   ready: false,
   theme: "light",
-  view: "list",
+  accent: "teal",
+  view: "home",
   detailId: null,
+  companyId: null,
   editor: null,
   pane: "form",
   companyDraft: null,
@@ -342,6 +347,15 @@ function applyTheme(theme) {
   if (meta) meta.setAttribute("content", theme === "dark" ? "#0b1211" : "#0F6E62");
 }
 
+function applyAccent(accent) {
+  document.documentElement.dataset.accent = accent;
+  try {
+    localStorage.setItem(ACCENT_KEY, accent);
+  } catch {
+    /* فقط به‌خاطر سپرده نمی‌شود */
+  }
+}
+
 /* ---------------- lifecycle ---------------- */
 
 const BROWSER_SYNC = "sorathesab_browser_sync_v1";
@@ -350,8 +364,10 @@ export function init() {
   if (state.ready) return;
   importGoods();
   let saved = null;
+  let accent = "teal";
   try {
     saved = localStorage.getItem(THEME_KEY);
+    accent = localStorage.getItem(ACCENT_KEY) || "teal";
   } catch {
     saved = null;
   }
@@ -361,13 +377,15 @@ export function init() {
       : window.matchMedia?.("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light";
+  if (!ACCENTS.includes(accent)) accent = "teal";
   applyTheme(theme);
+  applyAccent(accent);
   const cache = readCache();
   state.ready = true;
   const shared = sync.hasKey();
   const mode = shared ? "shared" : "local";
   const status = shared ? (isOnline() ? "loading" : "offline") : "off";
-  set({ theme, goods: loadGoods(), ...derive(cache), sync: { ...state.sync, mode, status } });
+  set({ theme, accent, goods: loadGoods(), ...derive(cache), sync: { ...state.sync, mode, status } });
   if (shared) void syncNow();
 }
 
@@ -377,6 +395,12 @@ export function toggleTheme() {
   set({ theme });
 }
 
+export function setAccent(accent) {
+  const value = ACCENTS.includes(accent) ? accent : "teal";
+  applyAccent(value);
+  set({ accent: value });
+}
+
 /* ---------------- navigation ---------------- */
 
 export function setFilter(patch) {
@@ -384,11 +408,22 @@ export function setFilter(patch) {
 }
 
 export function go(view) {
-  set({ view, editor: null, companyDraft: null, returnToEdit: false, pane: "form" });
+  set({
+    view,
+    editor: null,
+    companyDraft: null,
+    returnToEdit: false,
+    pane: "form",
+    companyId: view === "company" ? state.companyId : null,
+  });
 }
 
 export function openDetail(id) {
   set({ view: "detail", detailId: id, editor: null });
+}
+
+export function openCompanyDetail(id) {
+  set({ view: "company", companyId: id, editor: null, companyDraft: null });
 }
 
 export function openNew(clientId) {
@@ -480,11 +515,27 @@ export function setOrientation(id, orientation) {
 }
 
 export function deleteInvoice(id) {
+  const removed = state.invoices.find((i) => i.id === id) || null;
   const cache = { ...state.cache };
   delete cache[id];
   bury(id);
-  if (!persist(LS, cache)) return fail(SAVE_FAIL);
+  if (!persist(LS, cache)) {
+    fail(SAVE_FAIL);
+    return null;
+  }
   set({ ...derive(cache), view: "list", detailId: null });
+  return removed;
+}
+
+/** بازگرداندن فاکتوری که همین حالا حذف شده (دکمهٔ «بازگردانی»). */
+export function restoreInvoice(inv) {
+  if (!inv || !inv.id) return false;
+  const cache = { ...state.cache, [inv.id]: { ...inv, kind: "invoice", updatedAt: Date.now() } };
+  delete tombs[inv.id];
+  saveTombs();
+  if (!persist(LS, cache)) return fail(SAVE_FAIL);
+  set({ ...derive(cache), view: "detail", detailId: inv.id });
+  return true;
 }
 
 export function addSample() {
@@ -555,6 +606,17 @@ export function deleteCompany(id) {
   return true;
 }
 
+/** بازگرداندن شرکتی که همین حالا حذف شده. */
+export function restoreCompany(co) {
+  if (!co || !co.id) return false;
+  const cache = { ...state.cache, [co.id]: { ...co, kind: "company", updatedAt: Date.now() } };
+  delete tombs[co.id];
+  saveTombs();
+  if (!persist(LS, cache)) return fail(SAVE_FAIL);
+  set(derive(cache));
+  return true;
+}
+
 /* ---------------- settings ---------------- */
 
 export function saveSettings(s) {
@@ -601,10 +663,27 @@ export function saveGoodsEntry(entry) {
 }
 
 export function deleteGoods(id) {
+  const removed = state.goods.find((x) => x.id === id) || null;
   const goods = state.goods.filter((x) => x.id !== id);
   bury(id);
   if (!persist(GK, goods)) return fail(SAVE_FAIL);
   set({ goods });
+  return removed;
+}
+
+/** بازگرداندن یک ورود دفتر کالا که همین حالا حذف شده. */
+export function restoreGoodsEntry(entry) {
+  if (!entry || !entry.id) return false;
+  const goods = state.goods.slice();
+  const i = goods.findIndex((x) => x.id === entry.id);
+  const next = fixGoods({ ...entry, updatedAt: Date.now() });
+  if (i >= 0) goods[i] = next;
+  else goods.push(next);
+  delete tombs[entry.id];
+  saveTombs();
+  if (!persist(GK, goods)) return fail(SAVE_FAIL);
+  set({ goods });
+  return true;
 }
 
 export function restoreGoods(text) {

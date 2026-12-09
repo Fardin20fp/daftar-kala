@@ -1,35 +1,56 @@
 /* پوستهٔ برنامه: سربرگ، نوار پایین و مسیریابی. */
 import { SHEET_CSS } from "./sheet.js";
+import { toFa } from "./model.js";
 import * as store from "./store.js";
-import { icon } from "./ui.js";
+import { icon, openSheet, toast } from "./ui.js";
 import * as goods from "./views/goods.js";
 import * as invoices from "./views/invoices.js";
 import * as manage from "./views/manage.js";
 import * as editor from "./views/editor.js";
+import * as home from "./views/home.js";
+import * as reports from "./views/reports.js";
+import * as company from "./views/company.js";
+import { initTelegram } from "./telegram.js";
 
 const style = document.createElement("style");
 style.textContent = SHEET_CSS;
 document.head.appendChild(style);
 
 const TABS = [
+  { id: "home", label: "خانه", icon: "home" },
   { id: "list", label: "فاکتورها", icon: "invoices" },
-  { id: "goods", label: "کالا", icon: "box" },
   { id: "fab", label: "صدور", icon: "plus" },
-  { id: "companies", label: "شرکت‌ها", icon: "building" },
-  { id: "settings", label: "تنظیمات", icon: "sliders" },
+  { id: "goods", label: "کالا", icon: "box" },
+  { id: "more", label: "بیشتر", icon: "grid" },
 ];
 
 const MODULES = {
+  home,
   list: invoices,
   detail: invoices,
   edit: editor,
   goods,
   companies: manage,
+  company,
   settings: manage,
+  reports,
+};
+
+const TITLES = {
+  home: "خانه",
+  list: "صورت‌حساب‌ها",
+  detail: "صورت‌حساب",
+  edit: "صورت‌حساب",
+  goods: "دفتر کالا",
+  companies: "شرکت‌ها",
+  company: "پروندهٔ شرکت",
+  settings: "تنظیمات",
+  reports: "گزارش‌ها",
 };
 
 function activeTab(view) {
-  if (view === "detail") return "list";
+  if (view === "detail" || view === "edit") return "list";
+  if (view === "companies" || view === "company" || view === "settings" || view === "reports") return "more";
   return view;
 }
 
@@ -39,11 +60,11 @@ function headerHtml() {
     <div class="topbar-inner">
       <div class="topbar-mark">ص</div>
       <div class="topbar-titles">
-        <h1 class="topbar-title">صورت‌حساب</h1>
-        <p class="topbar-sub">${s.tagline || "دفتر کالا و صدور فاکتور"}</p>
+        <h1 class="topbar-title">${TITLES[store.state.view] || "صورت‌حساب"}</h1>
+        <p class="topbar-sub">${s.issuer || "صورت‌حساب"}${s.tagline ? " · " + s.tagline : ""}</p>
       </div>
       <div class="topbar-actions">
-        <button class="icon-btn" data-app="theme" aria-label="تغییر حالت روشن و تاریک">
+        <button class="icon-btn" data-app="theme" aria-label="حالت روشن و تاریک">
           ${store.state.theme === "dark" ? icon("sun") : icon("moon")}
         </button>
       </div>
@@ -61,9 +82,11 @@ function tabbarHtml() {
             t.icon,
           )}</span><span class="fab-text">${t.label}</span></button>`;
         }
-        return `<button class="tab${active === t.id ? " is-active" : ""}" data-app="tab" data-value="${t.id}"${
-          active === t.id ? ' aria-current="page"' : ""
-        }>${icon(t.icon)}<span>${t.label}</span></button>`;
+        return `<button class="tab${active === t.id ? " is-active" : ""}" data-app="${
+          t.id === "more" ? "more" : "tab"
+        }" data-value="${t.id}"${active === t.id ? ' aria-current="page"' : ""}>${icon(
+          t.icon,
+        )}<span>${t.label}</span></button>`;
       }).join("")}
     </div>
   </nav>`;
@@ -116,6 +139,64 @@ function render() {
   }
 }
 
+/* ---------------- برگهٔ «بیشتر» ---------------- */
+
+function moreSheet() {
+  const { companies, sync } = store.state;
+  const shared = sync.mode !== "local";
+  const status = shared
+    ? sync.status === "saved"
+      ? "همگام با سرور"
+      : sync.status === "offline"
+        ? "آفلاین"
+        : sync.status === "error"
+          ? "خطا در همگام‌سازی"
+          : "در حال همگام‌سازی"
+    : "فقط همین گوشی";
+  openSheet({
+    title: "بیشتر",
+    body: `<div class="menu">
+      <button type="button" class="menu-item" data-more="companies">${icon("building")}
+        <span>شرکت‌ها</span><span class="menu-count">${toFa(companies.length)}</span></button>
+      <button type="button" class="menu-item" data-more="reports">${icon("chart")}
+        <span>گزارش‌ها و آمار</span></button>
+      <button type="button" class="menu-item" data-more="settings">${icon("sliders")}
+        <span>تنظیمات و پشتیبان</span></button>
+      <div class="menu-sep"></div>
+      <button type="button" class="menu-item" data-more="help">${icon("book")}
+        <span>راهنمای کوتاه</span></button>
+      <p class="menu-note">${icon(shared ? "check-circle" : "info")} ${status}</p>
+    </div>`,
+    onMount: ({ body, close }) => {
+      body.addEventListener("click", (e) => {
+        const el = e.target.closest("[data-more]");
+        if (!el) return;
+        const k = el.dataset.more;
+        close();
+        if (k === "help") {
+          helpSheet();
+          return;
+        }
+        store.go(k);
+      });
+    },
+  });
+}
+
+function helpSheet() {
+  openSheet({
+    title: "راهنمای کوتاه",
+    body: `<div class="stack-sm guide">
+      <p><b>صدور صورت‌حساب</b> از دکمهٔ وسط نوار پایین. شرکت را انتخاب کنید، ردیف‌ها را پر کنید و ذخیره کنید.</p>
+      <p><b>سررسید</b> را در ویرایشگر می‌گذارید؛ در خانه و فهرست، فاکتورهای نزدیک سررسید یادآوری می‌شوند.</p>
+      <p><b>چاپ و PDF</b> از صفحهٔ هر فاکتور. PDF واقعی A4 ساخته می‌شود و صورت‌حساب‌های بلند در یک صفحه جا می‌شوند.</p>
+      <p><b>دفتر کالا</b> ورود کامیون‌ها را نگه می‌دارد؛ با انتخاب چند ردیف، یک صورت‌حساب آماده می‌شود.</p>
+      <p><b>همکار</b> را از تنظیمات ← همگام‌سازی وصل کنید تا هر دو یک دفتر ببینید؛ یا همین برنامه را به‌شکل مینی‌اپ تلگرام باز کنید.</p>
+      <p><b>پشتیبان</b> از تنظیمات گرفته می‌شود و با همان فایل برگردانده می‌شود.</p>
+    </div>`,
+  });
+}
+
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-app]");
   if (!el) return;
@@ -132,9 +213,14 @@ document.addEventListener("click", (e) => {
     window.scrollTo({ top: 0, behavior: "instant" });
     return;
   }
+  if (act === "more") {
+    moreSheet();
+    return;
+  }
   if (act === "new") {
     if (!store.state.companies.length) {
       store.openCompanyForm();
+      toast("اول یک شرکت اضافه کنید.");
       return;
     }
     store.openNew();
@@ -151,8 +237,8 @@ window.addEventListener("scroll", onScroll, { passive: true });
 
 store.subscribe(render);
 store.init();
+initTelegram();
 
-/* وقتی به اینترنت برگشتیم، یک بار هم‌گام می‌کنیم. */
 window.addEventListener("online", () => {
   if (store.state.sync.mode === "shared") void store.syncNow();
 });

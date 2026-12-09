@@ -185,7 +185,11 @@ export function sheetHTML(inv, settings, companies) {
       lh ? `<b>${esc(settings.issuer)}</b><span>${esc(settings.tagline)}</span>` : ""
     }</div><table class="sh-meta"><tr><td>شماره صورت‌حساب</td><td><span class="sh-n">${esc(
       dg(settings, inv.no),
-    )}</span></td></tr><tr><td>تاریخ</td><td><span class="sh-n">${esc(dg(settings, inv.date))}</span></td></tr></table></div>` +
+    )}</span></td></tr><tr><td>تاریخ</td><td><span class="sh-n">${esc(dg(settings, inv.date))}</span></td></tr>${
+      inv.dueDate
+        ? `<tr><td>مهلت پرداخت</td><td><span class="sh-n">${esc(dg(settings, inv.dueDate))}</span></td></tr>`
+        : ""
+    }</table></div>` +
     `<div class="sh-to">${esc(to)}</div>` +
     `<div class="sh-sub">با سلام</div>` +
     `<div style="margin-bottom:10px">${esc(inv.subject)}</div>` +

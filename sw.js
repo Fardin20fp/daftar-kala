@@ -1,5 +1,5 @@
 /* Service worker: همیشه از شبکه می‌خواند و فقط در حالت آفلاین به حافظه برمی‌گردد. */
-const CACHE = "sorathesab-v3";
+const CACHE = "sorathesab-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,17 +7,23 @@ const ASSETS = [
   "./icon.svg",
   "./assets/theme.css",
   "./src/app.js",
+  "./src/datepicker.js",
   "./src/model.js",
   "./src/pdf.js",
+  "./src/stats.js",
   "./src/store.js",
   "./src/sync.js",
+  "./src/telegram.js",
   "./src/ui.js",
   "./src/sheet.js",
   "./src/seed.js",
-  "./src/views/invoices.js",
+  "./src/views/company.js",
   "./src/views/editor.js",
   "./src/views/goods.js",
+  "./src/views/home.js",
+  "./src/views/invoices.js",
   "./src/views/manage.js",
+  "./src/views/reports.js",
 ];
 
 self.addEventListener("install", (event) => {

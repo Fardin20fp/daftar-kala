@@ -5,6 +5,7 @@ import {
   defAccIds,
   isJDate,
   isNiko,
+  jToday,
   lineOf,
   money,
   normDate,
@@ -20,6 +21,7 @@ import {
 } from "../model.js";
 import { sheetHTML } from "../sheet.js";
 import { buildPdf, openPrintDoc, pdfName } from "../pdf.js";
+import { pickDate } from "../datepicker.js";
 import * as store from "../store.js";
 import { icon, toast, mountPreview, saveFile } from "../ui.js";
 
@@ -135,9 +137,25 @@ function formHtml() {
         </div>
         <div class="field">
           <span>تاریخ</span>
-          <input class="input" dir="ltr" inputmode="numeric" placeholder="1405/08/20" data-model="date" value="${esc(
-            draft.date,
+          <div class="input-row">
+            <input class="input" dir="ltr" inputmode="numeric" placeholder="1405/08/20" data-model="date" value="${esc(
+              draft.date,
+            )}" />
+            <button type="button" class="icon-btn" data-act="pick" data-key="date" aria-label="تقویم">${icon(
+              "calendar",
+            )}</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <span>مهلت پرداخت (اختیاری)</span>
+        <div class="input-row">
+          <input class="input" dir="ltr" inputmode="numeric" placeholder="برای یادآوری سررسید" data-model="dueDate" value="${esc(
+            draft.dueDate || "",
           )}" />
+          <button type="button" class="icon-btn" data-act="pick" data-key="dueDate" aria-label="تقویم">${icon(
+            "calendar",
+          )}</button>
         </div>
       </div>
       <div class="field">
@@ -268,6 +286,7 @@ function previewHtml() {
 export function html() {
   if (!syncDraft()) return "";
   const s = settings();
+  const t = totals(draft);
   return `<div class="stack">
     <div style="display:flex;align-items:center;gap:8px">
       <button class="icon-btn" data-act="cancel" aria-label="انصراف">${icon("chevron-right")}</button>
@@ -290,6 +309,10 @@ export function html() {
   </div>
   <div class="savebar">
     <div class="savebar-inner">
+      <div class="savebar-sum">
+        <span>جمع کل (${esc(draft.unit)})</span>
+        <b>${money(t.total, s.sep)}</b>
+      </div>
       <div class="grid2">
         <button type="button" class="btn btn-primary btn-lg" data-act="save">${icon("check")} ذخیره</button>
         <button type="button" class="btn btn-lg" data-act="cancel">انصراف</button>
@@ -360,6 +383,13 @@ function validate() {
     return "این شماره صورت‌حساب قبلاً استفاده شده است.";
   }
   draft.no = no;
+  if (draft.dueDate) {
+    const due = normDate(draft.dueDate);
+    if (!isJDate(due)) return "مهلت پرداخت را مثل ۱۴۰۵/۰۹/۲۰ بنویسید یا خالی بگذارید.";
+    draft.dueDate = due;
+  } else {
+    draft.dueDate = "";
+  }
   if (!draft.items.some((x) => lineOf(x) > 0)) return "حداقل یک ردیف با مبلغ وارد کنید.";
   return "";
 }
@@ -406,6 +436,21 @@ const ACTIONS = {
     syncFromDom();
     draft.orientation = el.dataset.value === "landscape" ? "landscape" : "portrait";
     store.refresh();
+  },
+  pick: (el) => {
+    syncFromDom();
+    const key = el.dataset.key === "dueDate" ? "dueDate" : "date";
+    pickDate(
+      draft[key] || jToday(),
+      (v) => {
+        draft[key] = v;
+        store.refresh();
+      },
+      {
+        title: key === "dueDate" ? "مهلت پرداخت" : "تاریخ صورت‌حساب",
+        clearable: key === "dueDate",
+      },
+    );
   },
   addItem: () => {
     syncFromDom();

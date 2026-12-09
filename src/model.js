@@ -25,6 +25,7 @@ export const DEFAULTS = {
     },
   ],
   closing: "با تشکر",
+  dueDays: 0,
   presets:
     "هزینه‌های انجام امور گمرکی پروانه ترانزیت\nکرایه حمل بین‌المللی\nهزینه ترخیص کالا\nهزینه توقف و انبارداری",
 };
@@ -138,7 +139,7 @@ function g2j(d) {
   return `${jy}/${String(jm).padStart(2, "0")}/${String(jd).padStart(2, "0")}`;
 }
 
-function j2d(jy, jm, jd) {
+export function toDate(jy, jm, jd) {
   jy += 1595;
   let days =
     -355668 +
@@ -214,12 +215,115 @@ export function dayTitle(s) {
   }
   if (!m || !dayFmt) return toFa(s);
   try {
-    const p = dayFmt.formatToParts(j2d(Number(m[1]), Number(m[2]), Number(m[3])));
+    const p = dayFmt.formatToParts(toDate(Number(m[1]), Number(m[2]), Number(m[3])));
     const g = (t) => p.find((x) => x.type === t)?.value || "";
     return `${g("weekday")} ${g("day")} ${g("month")} ${g("year")}`.trim();
   } catch {
     return toFa(s);
   }
+}
+
+/* ---------------- Jalali calendar helpers ---------------- */
+
+export const J_MONTHS = [
+  "فروردین",
+  "اردیبهشت",
+  "خرداد",
+  "تیر",
+  "مرداد",
+  "شهریور",
+  "مهر",
+  "آبان",
+  "آذر",
+  "دی",
+  "بهمن",
+  "اسفند",
+];
+
+/** «۱۴۰۵/۰۸/۲۰» → { y, m, d } یا null */
+export function jParts(value) {
+  const m = String(value ?? "").match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return { y, m: mo, d };
+}
+
+export function jKey(y, m) {
+  return `${y}/${String(m).padStart(2, "0")}`;
+}
+
+export function jNormMonth(y, m) {
+  let yy = y;
+  let mm = m;
+  while (mm < 1) {
+    mm += 12;
+    yy -= 1;
+  }
+  while (mm > 12) {
+    mm -= 12;
+    yy += 1;
+  }
+  return { y: yy, m: mm };
+}
+
+export function jMonthLen(y, m) {
+  const n = jNormMonth(y, m + 1);
+  return Math.round((toDate(n.y, n.m, 1).getTime() - toDate(y, m, 1).getTime()) / 86400000);
+}
+
+/** ۰ = شنبه … ۶ = جمعه */
+export function jWeekday(y, m, d) {
+  return (toDate(y, m, d).getDay() + 1) % 7;
+}
+
+export function jCell(y, m, d) {
+  return `${y}/${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}`;
+}
+
+export function jAddDays(value, n) {
+  const p = jParts(value);
+  if (!p) return value;
+  const dt = toDate(p.y, p.m, p.d);
+  dt.setDate(dt.getDate() + n);
+  return jal(dt);
+}
+
+/** تعداد روز از a تا b (مثبت یعنی b جلوتر است) */
+export function jDiff(a, b) {
+  const pa = jParts(a);
+  const pb = jParts(b);
+  if (!pa || !pb) return 0;
+  return Math.round(
+    (toDate(pb.y, pb.m, pb.d).getTime() - toDate(pa.y, pa.m, pa.d).getTime()) / 86400000,
+  );
+}
+
+/** «۲۰ آبان ۱۴۰۵» */
+export function jPretty(value) {
+  const p = jParts(value);
+  if (!p) return toFa(value);
+  return `${toFa(p.d)} ${J_MONTHS[p.m - 1]} ${toFa(p.y)}`;
+}
+
+/** عنوان ماه از کلید «۱۴۰۵/۰۸» */
+export function jMonthTitle(key) {
+  const m = String(key || "").match(/^(\d{4})\/(\d{2})$/);
+  if (!m) return toFa(key);
+  return `${J_MONTHS[Number(m[2]) - 1]} ${toFa(m[1])}`;
+}
+
+/** عدد کوتاه برای نمودار: ۱۲.۵ میلیون */
+export function shortMoney(n) {
+  const v = Math.abs(Math.round(n));
+  const sign = n < 0 ? "−" : "";
+  const one = (x) => toFa(String(Math.round(x * 10) / 10).replace(/\.0$/, ""));
+  if (v >= 1e9) return sign + one(v / 1e9) + " میلیارد";
+  if (v >= 1e6) return sign + one(v / 1e6) + " میلیون";
+  if (v >= 1e3) return sign + one(v / 1e3) + " هزار";
+  return sign + toFa(String(v));
 }
 
 /* ---------------- number to Persian words ---------------- */
@@ -288,6 +392,7 @@ export function normSettings(saved) {
   if (s.sep !== "." && s.sep !== ",") s.sep = ".";
   if (s.digits !== "fa") s.digits = "en";
   if (!s.unit) s.unit = "ریال";
+  s.dueDays = Math.min(365, Math.max(0, num(s.dueDays) || 0));
   return s;
 }
 
@@ -324,7 +429,8 @@ export function coName(inv, companies) {
 
 export function autoTitle(inv, companies) {
   const n = coName(inv, companies);
-  return (n && n !== "بدون شرکت" ? n + " - " : "") + (inv.no || "");
+  const no = inv.no ? `\u2066${inv.no}\u2069` : "";
+  return (n && n !== "بدون شرکت" ? n + " · " : "") + no;
 }
 
 export function invTitle(inv, companies) {
@@ -391,11 +497,14 @@ export function nextNo(invoices) {
 
 export function newInvoice(settings, companies, invoices, clientId = "") {
   const c = companies.find((x) => x.id === clientId);
+  const date = jToday();
+  const dueDays = Math.min(365, Math.max(0, num(settings.dueDays) || 0));
   return {
     kind: "invoice",
     id: "inv_" + uid(),
     no: nextNo(invoices),
-    date: jToday(),
+    date,
+    dueDate: dueDays ? jAddDays(date, dueDays) : "",
     clientId: clientId || "",
     clientName: c?.name || "",
     subject: settings.subjectDefault,
@@ -481,7 +590,7 @@ export function invText(inv, settings, companies) {
   const dg = (x) => (settings.digits === "fa" ? toFa(x) : String(x));
   const mS = (n) => dg(fmtNum(n, settings.sep || "."));
   const L = [
-    `صورتحساب شماره ${dg(inv.no)}  |  تاریخ ${dg(inv.date)}`,
+    `صورتحساب شماره \u2066${dg(inv.no)}\u2069  |  تاریخ \u2066${dg(inv.date)}\u2069`,
     c ? `${c.prefix == null ? "شرکت محترم" : c.prefix} ${c.name}` : "",
     "",
   ];
@@ -520,6 +629,7 @@ export function waLink(inv, settings, companies) {
 export function slugTitle(inv, companies) {
   return (
     invTitle(inv, companies)
+      .replace(/[\u2066\u2069]/g, "")
       .replace(/[\\/:*?"<>|]/g, " ")
       .replace(/\s+/g, " ")
       .trim()
