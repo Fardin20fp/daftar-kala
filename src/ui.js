@@ -141,6 +141,8 @@ export function closeSheet() {
 
 /* ---------------- preview frame ---------------- */
 
+const previewWatchers = new WeakMap();
+
 export function mountPreview(box, html, landscape) {
   if (!box) return;
   box.innerHTML = html;
@@ -149,14 +151,19 @@ export function mountPreview(box, html, landscape) {
   const paint = () => {
     const baseW = landscape ? 1123 : 794;
     const scale = Math.max(box.clientWidth, 1) / baseW;
+    const next = Math.ceil(sheet.offsetHeight * scale);
     sheet.style.transform = `scale(${scale})`;
-    box.style.height = `${Math.ceil(sheet.offsetHeight * scale)}px`;
+    /* فقط وقتی ارتفاع واقعاً عوض شود می‌نویسیم تا حلقهٔ ResizeObserver رخ ندهد. */
+    if (next > 0 && Math.abs((parseInt(box.style.height, 10) || 0) - next) > 1) {
+      box.style.height = `${next}px`;
+    }
   };
   requestAnimationFrame(paint);
   if (document.fonts?.ready) document.fonts.ready.then(paint).catch(() => {});
-  if (!box.dataset.watched) {
-    box.dataset.watched = "1";
-    new ResizeObserver(paint).observe(box);
+  if (!previewWatchers.has(box)) {
+    const ro = new ResizeObserver(paint);
+    ro.observe(box);
+    previewWatchers.set(box, ro);
   }
 }
 

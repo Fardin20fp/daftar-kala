@@ -2,8 +2,7 @@
 import { SHEET_CSS } from "./sheet.js";
 import { toFa } from "./model.js";
 import * as store from "./store.js";
-import { icon, openSheet, toast } from "./ui.js";
-import * as goods from "./views/goods.js";
+import { icon, openSheet, toast } from "./ui.js";import * as goods from "./views/goods.js";
 import * as invoices from "./views/invoices.js";
 import * as manage from "./views/manage.js";
 import * as editor from "./views/editor.js";
@@ -100,6 +99,9 @@ function bootHtml() {
   </div>`;
 }
 
+let lastView = "";
+let lastDetail = "";
+
 function render() {
   const app = document.getElementById("app");
   if (!app) return;
@@ -128,8 +130,34 @@ function render() {
   }
 
   const isEdit = st.view === "edit";
+  const anchor = `${st.view}|${st.detailId || ""}|${st.companyId || ""}`;
+  const changed = anchor !== lastView;
+  lastView = anchor;
+
+  /* جای صفحه و ورودی فعال را نگه می‌داریم تا بازترسیم همان صفحه، کاربر را جا‌به‌جا نکند. */
+  const keepY = window.scrollY;
+  const active = document.activeElement;
+  const focusKey = active && active.dataset ? active.dataset.model || "" : "";
+  const focusId = active && active.id ? active.id : "";
+
   app.classList.toggle("is-edit", isEdit);
   app.innerHTML = `${headerHtml()}<main class="view" id="view">${body}</main>${isEdit ? "" : tabbarHtml()}`;
+
+  if (changed) window.scrollTo({ top: 0, behavior: "instant" });
+  else if (keepY > 0) window.scrollTo({ top: keepY, behavior: "instant" });
+
+  if (!changed && (focusKey || focusId)) {
+    const again = focusId
+      ? document.getElementById(focusId)
+      : document.querySelector(`[data-model="${focusKey}"]`);
+    if (again && typeof again.focus === "function") {
+      try {
+        again.focus({ preventScroll: true });
+      } catch {
+        again.focus();
+      }
+    }
+  }
 
   const main = document.getElementById("view");
   try {

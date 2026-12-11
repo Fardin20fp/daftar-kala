@@ -15,6 +15,7 @@ import {
   waLink,
   accName,
   accsOf,
+  shortMoney,
   isJDate,
   normDate,
 } from "../model.js";
@@ -83,7 +84,7 @@ function rowHtml(i) {
   return `<button class="row-card" data-act="open" data-id="${escAttr(i.id)}">
     <div class="row-top">
       <div style="min-width:0">
-        <p class="row-title">${escAttr(invTitle(i, companies))}</p>
+        <p class="row-title">${escAttr(toFa(invTitle(i, companies)))}</p>
         <p class="row-meta">شماره ${toFa(i.no)} · ${toFa(i.date)}</p>
       </div>
       <span class="pill pill--${i.status || "draft"}">${STATUS_LABEL[i.status || "draft"]}</span>
@@ -183,7 +184,9 @@ function listHtml() {
         <span class="hero-badge">${icon("wallet")}</span>
       </div>
       <div class="hero-foot">
-        <div class="hero-cell"><p>پرداخت‌شده</p><b>${s.paid ? money(s.paid, settings.sep) : "—"}</b></div>
+        <div class="hero-cell"><p>پرداخت‌شده</p><b title="${money(s.paid, settings.sep)}">${
+          s.paid ? shortMoney(s.paid) : "—"
+        }</b></div>
         <div class="hero-cell"><p>پیش‌نویس</p><b>${s.drafts ? toFa(s.drafts) : "—"}</b></div>
         <div class="hero-cell"><p>کل فاکتورها</p><b>${store.state.invoices.length ? toFa(store.state.invoices.length) : "—"}</b></div>
       </div>
@@ -272,7 +275,7 @@ function detailHtml() {
   return `<div class="stack">
     <div style="display:flex;align-items:center;gap:8px">
       <button class="icon-btn" data-act="back" aria-label="بازگشت">${icon("chevron-right")}</button>
-      <h1 class="row-title" style="flex:1;margin:0">${escAttr(invTitle(inv, companies))}</h1>
+      <h1 class="row-title" style="flex:1;margin:0">${escAttr(toFa(invTitle(inv, companies)))}</h1>
       <button class="icon-btn" data-act="edit" data-id="${escAttr(inv.id)}" aria-label="ویرایش">${icon("pencil")}</button>
     </div>
 

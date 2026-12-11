@@ -89,7 +89,7 @@ function remindersHtml() {
         return `<button type="button" class="rem" data-act="open" data-id="${escAttr(inv.id)}">
           <span class="rem-ic ${d < 0 ? "is-late" : ""}">${icon(d < 0 ? "alert" : "clock")}</span>
           <span class="grow">
-            <p>${escAttr(invTitle(inv, store.state.companies))}</p>
+            <p>${escAttr(toFa(invTitle(inv, store.state.companies)))}</p>
             <small>${d < 0 ? `${toFa(-d)} روز گذشته` : d === 0 ? "امروز" : `${toFa(d)} روز مانده`} · ${jPretty(inv.dueDate)}</small>
           </span>
           <b class="rem-amt">${money(totals(inv).total, s.sep)}</b>
@@ -141,7 +141,7 @@ function recentHtml() {
         .map(
           (i) => `<button type="button" class="mini" data-act="open" data-id="${escAttr(i.id)}">
             <span class="mini-top">
-              <b>${escAttr(invTitle(i, store.state.companies))}</b>
+              <b>${escAttr(toFa(invTitle(i, store.state.companies)))}</b>
               <span class="pill pill--${i.status || "draft"}">${STATUS_LABEL[i.status || "draft"]}</span>
             </span>
             <span class="mini-bottom">

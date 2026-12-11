@@ -1,7 +1,7 @@
 /* آمار و سری‌های نمودار — توابع خالص روی همان دادهٔ برنامه. */
 import { J_MONTHS, coName, jKey, jNormMonth, jParts, jToday, lineOf, totals } from "./model.js";
 
-export const MONTH_SHORT = ["فرو", "ارد", "خرد", "تیر", "مرد", "شهر", "مهر", "آبا", "آذر", "دی", "بهم", "اسف"];
+export const MONTH_SHORT = ["فرو", "ارد", "خرد", "تیر", "مرد", "شهر", "مهر", "آبان", "آذر", "دی", "بهم", "اسف"];
 
 export function monthKeyOf(inv) {
   const p = jParts(inv && inv.date);

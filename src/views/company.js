@@ -66,7 +66,7 @@ export function html() {
           ? `<div class="mini-list">${mine
               .map(
                 (i) => `<button type="button" class="mini" data-c="open" data-id="${esc(i.id)}">
-                  <span class="mini-top"><b>${esc(invTitle(i, companies))}</b>${statusPill(i.status)}</span>
+                  <span class="mini-top"><b>${esc(toFa(invTitle(i, companies)))}</b>${statusPill(i.status)}</span>
                   <span class="mini-bottom"><small>${toFa(i.date)}</small>
                     <b class="amount">${money(totals(i).total, settings.sep)}<small>${esc(i.unit || settings.unit)}</small></b></span>
                 </button>`,

@@ -424,11 +424,12 @@ button:not(:disabled) {
 }
 
 .hero-value span {
-  margin-inline-start: 6px;
+  display: inline-block;
+  margin-inline-start: 8px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0;
-  opacity: 0.82;
+  opacity: 0.84;
   white-space: nowrap;
 }
 
@@ -2281,4 +2282,104 @@ button:not(:disabled) {
   font-weight: 800;
   text-decoration: underline;
   white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   نسخهٔ ۵ — صیقل رابط: فاصله‌ها، نوارها و بازخورد لمس
+   ========================================================================== */
+
+/* فهرست چیپ‌ها: آخرین چیپ به لبهٔ صفحه نچسبد و اسکرول نرم باشد. */
+.chips {
+  padding: 2px 2px 6px;
+  scroll-padding-inline: 16px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chip {
+  scroll-snap-align: start;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+/* سه خانهٔ کارت بالا: عددهای بلند سرریز نکنند. */
+.hero-cell b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+
+.hero-value {
+  font-size: 26px;
+}
+
+/* برچسب ماه در نمودار خانه کمی جمع‌تر تا «آبان» کامل جا شود. */
+.spark-lb {
+  font-size: 9px;
+  letter-spacing: -0.1px;
+}
+
+/* نوار ذخیره کامل‌تر پوشانده شود تا متن پشتش خوانده نشود. */
+.savebar {
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  box-shadow: 0 -10px 30px -22px rgba(15, 26, 25, 0.5);
+}
+
+/* نوار پایین: بازخورد لمس. */
+.tab:active svg,
+.tab-fab:active .fab-text {
+  transform: scale(0.94);
+}
+
+.tab svg {
+  transition: transform 0.12s ease;
+}
+
+/* ورود نرم صفحه‌ها — فقط جابه‌جایی، بدون محوشدن، تا محتوا هیچ‌گاه نامرئی نشود. */
+.view > .stack,
+.view > div {
+  animation: view-in 0.2s ease;
+}
+
+@keyframes view-in {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* در حالت ویرایش، فضای کافی برای نوار ذخیره. */
+.app.is-edit {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 152px);
+}
+
+/* فرم‌های دوستونه در گوشی‌های باریک یک‌ستونه شوند. */
+@media (max-width: 380px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-value {
+    font-size: 23px;
+  }
+}
+
+
+/* مقدار جدول‌ها با جهت درست: شماره کارت و شبا چپ‌به‌راست، نام‌ها راست‌به‌چپ. */
+.kv dd {
+  unicode-bidi: plaintext;
+}
+
+/* شماره‌های طولانی (کارت، شبا، پروانه) یک‌تکه و خوانا بمانند. */
+.tnum,
+.kv dd.tnum {
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: plaintext;
 }

@@ -1,5 +1,5 @@
 /* Service worker: همیشه از شبکه می‌خواند و فقط در حالت آفلاین به حافظه برمی‌گردد. */
-const CACHE = "sorathesab-v4";
+const CACHE = "sorathesab-v5";
 const ASSETS = [
   "./",
   "./index.html",
