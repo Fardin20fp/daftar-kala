@@ -1,10 +1,14 @@
-/* Service worker: همیشه از شبکه می‌خواند و فقط در حالت آفلاین به حافظه برمی‌گردد. */
-const CACHE = "sorathesab-v5";
+/* Service worker: فایل‌های کد را هیچ‌وقت از کش کهنه نمی‌دهد؛ فقط برای آفلاین.
+   اگر شبکه خطا داد، نسخهٔ سالم قبلی از حافظه می‌آید. */
+
+const CACHE = "sorathesab-v6";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./favicon.png",
+  "./apple-touch-icon.png",
   "./assets/theme.css",
   "./src/app.js",
   "./src/datepicker.js",
@@ -45,22 +49,38 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** کد و صفحه همیشه از شبکه تازه؛ حافظه فقط پشتیبان آفلاین است. */
+function isCode(url) {
+  return /\.(js|css|json|webmanifest)$/i.test(url.pathname);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  const code = isCode(url);
+
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: code ? "reload" : "default" })
       .then((res) => {
-        const copy = res.clone();
-        caches
-          .open(CACHE)
-          .then((cache) => cache.put(req, copy))
-          .catch(() => {});
+        if (res && res.ok && !code) {
+          const copy = res.clone();
+          caches
+            .open(CACHE)
+            .then((cache) => cache.put(req, copy))
+            .catch(() => {});
+        }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html"))),
+      .catch(() =>
+        caches.match(req).then((hit) => {
+          if (hit) return hit;
+          /* برای فایل کد، صفحهٔ HTML برنگردان؛ خطای شبکه بده تا مرورگر دوباره تلاش کند. */
+          if (code) return new Response("", { status: 504, statusText: "offline" });
+          return caches.match("./index.html").then((page) => page || new Response("", { status: 504 }));
+        }),
+      ),
   );
 });
