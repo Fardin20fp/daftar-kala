@@ -161,7 +161,10 @@ function ensureS() {
 function settingsHtml() {
   const s = ensureS();
   return `<div class="stack">
-    <h1 class="row-title" style="margin:0">تنظیمات</h1>
+    <div style="display:flex;align-items:baseline;gap:8px">
+      <h1 class="row-title" style="margin:0;flex:1">تنظیمات</h1>
+      <button type="button" class="btn btn-sm btn-ghost" data-act="reloadApp">به‌روزرسانی</button>
+    </div>
 
     <div class="card card-pad stack-sm">
       <div class="card-head" style="padding:0"><h2>سربرگ</h2></div>
@@ -468,6 +471,24 @@ const ACTIONS = {
     }
   },
   saveSettings: () => saveSettingsFromForm(),
+  reloadApp: async () => {
+    /* اگر نسخهٔ کهنه از کش می‌آمد، این دکمه کش و سرویس‌ورکر را پاک می‌کند. */
+    toast("در حال پاک‌کردن کش و بارگذاری تازه…");
+    try {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if (window.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      /* پاک نشد، با بارگذاری تازه ادامه می‌دهیم */
+    }
+    const url = location.href.split("#")[0];
+    location.replace(url + (url.includes("?") ? "&" : "?") + "fresh=" + Date.now());
+  },
   syncSaveKey: () => {
     const url = String(document.querySelector("[data-sync-url]")?.value || "").trim();
     const value = String(document.querySelector("[data-sync-key]")?.value || "").trim();
