@@ -168,17 +168,29 @@ export function pdfName(inv, companies) {
 
 /**
  * سند A4 را در پنجرهٔ تازه باز می‌کند تا با دکمهٔ خودش چاپ یا «ذخیره به PDF» شود.
- * اگر پنجرهٔ تازه مسدود شود، همان سند را در iframe چاپ می‌کند.
+ * اول همین سند را داخل پنجرهٔ تازه می‌نویسیم (نشانی blob در سافاری آیفون
+ * گاهی باز نمی‌شود و خطای WebKit می‌دهد)؛ اگر پنجرهٔ تازه مسدود شود،
+ * همان سند را در iframe چاپ می‌کنیم.
  */
 export function openPrintDoc(inv, settings, companies) {
   const doc = printHtml(inv, settings, companies);
-  const url = URL.createObjectURL(new Blob([doc], { type: "text/html;charset=utf-8" }));
-  const win = window.open(url, "_blank");
-  if (win) {
-    setTimeout(() => URL.revokeObjectURL(url), 120000);
-    return true;
+
+  let win = null;
+  try {
+    win = window.open("", "_blank");
+  } catch {
+    win = null;
   }
-  URL.revokeObjectURL(url);
+  if (win) {
+    try {
+      win.document.open();
+      win.document.write(doc);
+      win.document.close();
+      return true;
+    } catch {
+      /* نوشتن در پنجره ممکن نشد؛ iframe را امتحان می‌کنیم */
+    }
+  }
 
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");

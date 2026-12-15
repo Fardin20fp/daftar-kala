@@ -271,6 +271,12 @@ window.addEventListener("online", () => {
   if (store.state.sync.mode === "shared") void store.syncNow();
 });
 
+/* در نسخهٔ منتشرشدهٔ FreeMilk نشان «Made with» روی نوار پایین می‌افتد؛
+   یک کمی بالاتر می‌نشینیم. پیش‌نمایش نشان ندارد، پس آنجا فاصلهٔ اضافه نمی‌گذاریم. */
+if (location.hostname.endsWith("freemilk.app") && !location.hostname.includes("--preview")) {
+  document.documentElement.dataset.host = "freemilk";
+}
+
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});

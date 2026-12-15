@@ -334,7 +334,9 @@ function syncHtml() {
       )}" placeholder="https://sorathesab-sync.xxx.workers.dev" /></div>
     <div class="grid2">
       <button class="btn btn-sm btn-primary" data-act="syncSaveKey">${icon("check")} ذخیره</button>
-      <button class="btn btn-sm btn-danger" data-act="syncClearKey">قطع هم‌گام‌سازی</button>
+      <button class="btn btn-sm btn-danger" data-act="syncClearKey"${
+        sync.getKey() ? "" : " disabled"
+      }>قطع هم‌گام‌سازی</button>
     </div>
     ${errorText ? `<p class="form-error" style="margin:0">${esc(errorText)}</p>` : ""}
   </div>`;

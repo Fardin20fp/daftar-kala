@@ -1,10 +1,19 @@
 # انتشار خودکار روی Cloudflare Workers (Workers Builds روی هر push به main)
 # _worker.js هم API همگام‌سازی (/api/doc) است و فایل‌های سایت از [assets] سرو می‌شوند.
+# _worker.js و فایل‌های سرور در .assetsignore آمده‌اند تا به‌عنوان فایل استاتیک منتشر نشوند.
 name = "sorathesab"
 main = "_worker.js"
 compatibility_date = "2025-01-01"
+workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "."
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+
+# پایگاه‌دادهٔ همگام‌سازی (همان D1 موجود در حساب: sorathesab-db).
+[[d1_databases]]
+binding = "DB"
+database_name = "sorathesab-db"
+database_id = "c81eff5c-c194-4438-a7ff-ff15a11059a3"

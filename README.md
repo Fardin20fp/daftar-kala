@@ -39,22 +39,38 @@
 
 کتابخانه‌ها از CDN می‌آیند، پس بدون اینترنت ساختن PDF ممکن نیست؛ چاپ و HTML همیشه کار می‌کند.
 
+## آنلاین کردن
+
+**راه بدون حساب و سرور:** در FreeMilk ← Project Details (بالای چت) ← دکمهٔ
+**Publish**. برنامه روی `https://sorathesab-v0b3.freemilk.app` برای هر دو گوشی باز
+می‌شود؛ در Safari ← دکمهٔ اشتراک‌گذاری ← «افزودن به صفحهٔ اصلی». دادهٔ هر گوشی
+جدا می‌ماند؛ برای انتقال، تنظیمات ← پشتیبان‌گیری ← فایل JSON ← «بازگردانی» در گوشی
+دیگر. پیش‌نمایش خصوصی `...--preview.freemilk.app` آخرین تغییرها را زودتر نشان
+می‌دهد و نشان «Made with» هم ندارد.
+
+**راه دفتر مشترک** (بخش «همگام‌سازی بین دو گوشی») یک سرور کوچک لازم دارد.
+
 ## آنلاین کردن روی Cloudflare
 
 مخزن آماده است: `github.com/Fardin20fp/sorathesab`
 
 این مخزن به یک **Worker** در کلادفلر (نام `sorathesab`) وصل شده و فایل `wrangler.toml`
-تنظیم کامل انتشار است: `_worker.js` هم سرور همگام‌سازی (`/api/doc`) است و فایل‌های
-سایت از `[assets]` سرو می‌شوند. هر push روی `main` خودکار منتشر می‌شود — توکن و
-تنظیم دستی لازم نیست.
+تنظیم انتشار است: `_worker.js` هم سرور همگام‌سازی (`/api/doc`) است و فایل‌های
+سایت از `[assets]` سرو می‌شوند. هر push روی `main` با Workers Builds منتشر می‌شود.
+فایل `.assetsignore` جلوی فرستادن `_worker.js` به‌عنوان فایل استاتیک را می‌گیرد (بدون
+آن، wrangler ساخت را با خطای «Uploading a Pages _worker.js file as an asset» رد می‌کند).
 
-آدرس سایت به شکل `https://sorathesab.<ACCOUNT>.workers.dev` است (در داشبورد، Workers & Pages ← `sorathesab`).
+آدرس سایت: `https://sorathesab.fardinpiraloo.workers.dev`
 
-برای فعال شدن همگام‌سازی در همین Worker:
-1. **Workers & Pages ← D1 ← Create** ← نام `sorathesab`
-2. در Worker: **Settings ← Bindings ← Add ← D1 database** ← Variable name: `DB`
-3. **Settings ← Variables and Secrets** ← `SHARED_KEY` با یک عبارت طولانی و محرمانه (Encrypt)
-4. در D1 ← Console، متن `schema.sql` را یک بار اجرا کنید.
+برای فعال شدن همگام‌سازی، فقط یک Secret لازم است (پیوند D1 و اجرای `schema.sql` را
+همین حالا دارد):
+
+1. **D1** ← `sorathesab-db` ← تب Console ← متن `schema.sql` را یک بار اجرا کنید
+   (اگر قبلاً اجرا نشده).
+2. در Worker: **Settings ← Variables and Secrets ← Add**، نام `SHARED_KEY` با یک عبارت
+   طولانی و محرمانه (Encrypt). Secret با هر deploy پاک نمی‌شود.
+3. روی هر دو گوشی: آدرس `https://sorathesab.fardinpiraloo.workers.dev/#k=کلید` را باز
+   کنید — کلید از نشانی خوانده می‌شود و همگام‌سازی خودکار شروع می‌شود.
 
 تا آن موقع سایت کامل کار می‌کند و فقط داده‌ها روی همان گوشی می‌مانند.
 

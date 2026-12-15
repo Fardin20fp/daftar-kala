@@ -311,7 +311,7 @@ export function html() {
     <div class="savebar-inner">
       <div class="savebar-sum">
         <span>جمع کل (${esc(draft.unit)})</span>
-        <b>${money(t.total, s.sep)}</b>
+        <b data-role="savebar-total">${money(t.total, s.sep)}</b>
       </div>
       <div class="grid2">
         <button type="button" class="btn btn-primary btn-lg" data-act="save">${icon("check")} ذخیره</button>
@@ -355,6 +355,9 @@ function refreshTotals() {
   if (total) total.textContent = `${money(t.total, settings().sep)} ${draft.unit}`;
   const w = root.querySelector('[data-role="words"]');
   if (w) w.textContent = `${words(t.total)} ${draft.unit}`;
+  /* جمع نوار پایین هم با همان تایپ‌ها تازه می‌شود، نه فقط جمع داخل فرم. */
+  const bar = root.querySelector('[data-role="savebar-total"]');
+  if (bar) bar.textContent = money(t.total, settings().sep);
   for (const it of draft.items) {
     const el = root.querySelector(`[data-line="${it.id}"]`);
     if (el) el.textContent = money(lineOf(it), settings().sep);

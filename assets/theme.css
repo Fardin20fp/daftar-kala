@@ -2383,3 +2383,32 @@ button:not(:disabled) {
   font-variant-numeric: tabular-nums;
   unicode-bidi: plaintext;
 }
+
+/* ---------------------------------------------------------------------------
+   پیش‌نمایش FreeMilk: نشان «Made with» پایین صفحه روی نوارها می‌افتد.
+   یک کمی بالاتر می‌نشینیم تا دکمهٔ ذخیره و برچسب نوار پایین زیر نشان نمانند.
+   --------------------------------------------------------------------------- */
+
+[data-host="freemilk"] .app {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 42px);
+}
+
+[data-host="freemilk"] .app.is-edit {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 186px);
+}
+
+[data-host="freemilk"] .tabbar {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 30px);
+}
+
+[data-host="freemilk"] .savebar {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 44px);
+}
+
+[data-host="freemilk"] .selbar {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 38px);
+}
+
+[data-host="freemilk"] .toast-root {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 44px);
+}

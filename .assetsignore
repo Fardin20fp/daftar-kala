@@ -1,0 +1,10 @@
+# فایل‌هایی که نباید به‌عنوان فایل استاتیک منتشر شوند.
+# بدون این فایل، wrangler از فرستادن _worker.js به‌عنوان دارایی استاتیک
+# خودداری می‌کند و ساختِ Worker شکست می‌خورد.
+_worker.js
+wrangler.toml
+wrangler.bot.toml
+telegram-bot.js
+schema.sql
+README.md
+.assetsignore
