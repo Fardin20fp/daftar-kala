@@ -5,18 +5,37 @@ import { toast } from "./ui.js";
 function readKeyFromHash() {
   const raw = String(location.hash || "");
   const m = raw.match(/[#&]k=([^&]+)/);
-  if (!m) return;
-  try {
-    const key = decodeURIComponent(m[1]).trim();
-    if (key.length >= 8) {
-      store.setSyncKey(key);
-      toast("همگام‌سازی فعال شد.");
-      void store.syncNow();
+  const s = raw.match(/[#&]s=([^&]+)/);
+  let touched = false;
+
+  /* نشانی سرور همگام‌سازی: #s=https://...workers.dev */
+  if (s) {
+    try {
+      const url = decodeURIComponent(s[1]).trim();
+      if (/^https:\/\//i.test(url)) {
+        store.setSyncUrl(url);
+        touched = true;
+      }
+    } catch {
+      /* آدرس خوانده نشد */
     }
-  } catch {
-    /* کلید خوانده نشد */
   }
-  history.replaceState(null, "", location.pathname + location.search);
+
+  if (m) {
+    try {
+      const key = decodeURIComponent(m[1]).trim();
+      if (key.length >= 8) {
+        store.setSyncKey(key);
+        toast("همگام‌سازی فعال شد.");
+        void store.syncNow();
+      }
+      touched = true;
+    } catch {
+      /* کلید خوانده نشد */
+    }
+  }
+
+  if (touched) history.replaceState(null, "", location.pathname + location.search);
 }
 
 export function initTelegram() {

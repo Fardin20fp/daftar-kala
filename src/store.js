@@ -265,6 +265,12 @@ export function setSyncKey(value) {
   setSync({ mode: value ? "shared" : "local", status: "idle", rev: 0, error: "" });
 }
 
+/** آدرس سرور همگام‌سازی از نشانی برنامه (#s=…) خوانده می‌شود. */
+export function setSyncUrl(value) {
+  sync.setUrl(value);
+  if (sync.hasKey()) setSync({ mode: "shared", status: "idle", error: "" });
+}
+
 export async function syncNow() {
   const res = await pull();
   if (res === "ok") await push();

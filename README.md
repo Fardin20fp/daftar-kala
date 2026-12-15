@@ -48,6 +48,21 @@
 دیگر. پیش‌نمایش خصوصی `...--preview.freemilk.app` آخرین تغییرها را زودتر نشان
 می‌دهد و نشان «Made with» هم ندارد.
 
+**راه دوم بدون گیت‌هاب (Cloudflare Pages):** در کلادفلر ← Workers & Pages ←
+Create ← Pages ← Drag and drop ← نام پروژه (مثلاً `sorathesab-app`) ←
+`download-zip.html` را باز کنید، «ساخت فایل ZIP» و بعد «ذخیره در فایل‌های آیفون»
+(یا «اشتراک‌گذاری فایل» ← Save to Files) ← در کلادفلر فایل `sorathesab.zip` را بدهید
+و «Deploy site» را بزنید. سایت روی `https://sorathesab-app.pages.dev` می‌آید.
+
+برای همگام‌سازی: در همان پروژهٔ Pages یک D1 به نام `DB` (`sorathesab-db`) و
+سکرت `SHARED_KEY` را از Settings اضافه کنید تا `_worker.js` داخل ZIP مسیر
+`/api/doc` را روی همان دامنه سرو کند. بعد این لینک را روی دو گوشی باز کنید:
+
+`https://sorathesab-app.pages.dev/#k=کلید`
+
+اگر پیوند D1 نبود، یک Worker جدا (مثل `sorathesab-sync`) با متن `_worker.js` بسازید
+و در برنامه نشانی `#s=https://sorathesab-sync.<ACCOUNT>.workers.dev&k=کلید` را باز کنید.
+
 **راه دفتر مشترک** (بخش «همگام‌سازی بین دو گوشی») یک سرور کوچک لازم دارد.
 
 ## آنلاین کردن روی Cloudflare
